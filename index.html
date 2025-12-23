@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Mario contrôlé par le chat</title>
+<style>
+  body {
+    background: linear-gradient(gold,darkred,brown,yellow,gold);
+    font-family: Arial;
+    text-align: center;
+  }
+
+  #game {
+    position: relative;
+    width: 600px;
+    height: 300px;
+    background: linear-gradient(lightblue,white,lightblue);
+    border: 4px solid #000;
+    margin: auto;
+    overflow: hidden;
+  }
+
+  #ground {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 50px;
+    background: #6C8E68;
+  }
+
+  #mario {
+    position: absolute;
+    bottom: 50px;
+    left: 50px;
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(red,yellow,blue);
+  }
+
+  input {
+    margin-top: 10px;
+    padding: 10px;
+    width: 200px;
+    font-size: 16px;
+  }
+</style>
+</head>
+<body>
+
+<h2>💬 Chat → 🎮 Mario</h2>
+<p>Commandes : Gauche / Droite / Saute / Draute</p>
+
+<div id="game">
+  <div id="mario">-_-</div>
+  <div id="ground"></div>
+</div>
+
+<input id="chat" placeholder="Message du chat">
+<button onclick="send()">Envoyer</button>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+// ⚠️ Remplace par tes infos Firebase
+const firebaseConfig = {
+  apiKey: "TA_API_KEY",
+  authDomain: "TON_PROJET.firebaseapp.com",
+  databaseURL: "https://TON_PROJET-default-rtdb.firebaseio.com",
+  projectId: "TON_PROJET",
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// Variables du jeu
+let mario = document.getElementById("mario");
+let x = 50;
+let y = 50;
+let jumping = false;
+
+// Envoyer commande au serveur Firebase
+function send() {
+  let msg = document.getElementById("chat").value.toLowerCase();
+  document.getElementById("chat").value = "";
+
+  db.ref("command").set({
+    text: msg,
+    time: Date.now()
+  });
+}
+
+// Écouter les commandes depuis Firebase
+db.ref("command").on("value", snap => {
+  if (!snap.exists()) return;
+  command(snap.val().text);
+});
+
+// Gérer les commandes
+function command(msg) {
+  if (msg.includes("gauche")) {
+    x -= 20;
+  }
+  if (msg.includes("droite")) {
+    x += 20;
+  }
+  if (msg.includes("saute") && !jumping) {
+    jump();
+  }
+  if (msg.includes("draute")) {
+    x += 20;
+    jump();
+  }
+  // Limites du terrain
+  if (x < 0) x = 0;
+  if (x > 560) x = 560;
+
+  mario.style.left = x + "px";
+}
+
+// Saut
+function jump() {
+  jumping = true;
+  let up = 0;
+  let jumpInterval = setInterval(() => {
+    up += 5;
+    mario.style.bottom = 50 + up + "px";
+    if (up >= 80) clearInterval(jumpInterval);
+  }, 20);
+
+  setTimeout(() => {
+    let downInterval = setInterval(() => {
+      up -= 5;
+      mario.style.bottom = 50 + up + "px";
+      if (up <= 0) {
+        clearInterval(downInterval);
+        jumping = false;
+      }
+    }, 20);
+  }, 300);
+}
+</script>
+</body>
+</html>
